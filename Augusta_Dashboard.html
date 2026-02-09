@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Augusta County — Construction Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f7fa; color: #333; }
+
+  .header { background: linear-gradient(135deg, #003055, #0089CF); color: white; padding: 24px 32px; }
+  .header h1 { font-size: 24px; font-weight: 600; }
+  .header p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+
+  .container { max-width: 1500px; margin: 0 auto; padding: 20px; }
+
+  /* KPI Cards */
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); text-align: center; }
+  .kpi-card .label { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .kpi-card .value { font-size: 32px; font-weight: 700; color: #003055; }
+  .kpi-card .sub { font-size: 12px; color: #999; margin-top: 4px; }
+
+  /* Filter bar */
+  .filter-bar { background: white; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .filter-bar label { font-size: 13px; font-weight: 600; color: #555; }
+  .fsa-btn { padding: 6px 14px; border: 1px solid #ccc; border-radius: 6px; background: white; cursor: pointer; font-size: 13px; transition: all 0.15s; }
+  .fsa-btn:hover { border-color: #0089CF; color: #0089CF; }
+  .fsa-btn.active { background: #003055; color: white; border-color: #003055; }
+
+  /* Charts row */
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .chart-card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .chart-card h3 { font-size: 14px; color: #555; margin-bottom: 12px; }
+  .chart-container { position: relative; height: 300px; }
+
+  /* Table */
+  .table-card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 24px; overflow-x: auto; }
+  .table-card h3 { font-size: 14px; color: #555; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #003055; color: white; padding: 10px 8px; text-align: center; font-weight: 600; white-space: nowrap; }
+  th.grp-ae { background: #0089CF; }
+  th.grp-ug { background: #FFC20E; color: #003055; }
+  th.sub-ae { background: #E1ECF8; color: #0089CF; font-size: 11px; }
+  th.sub-ug { background: #FFEFCF; color: #003055; font-size: 11px; }
+  th.sub-permit { background: #D9EEE9; color: #28BAA5; font-size: 11px; }
+  th:first-child, th:nth-child(2) { text-align: left; }
+  td { padding: 7px 8px; border-bottom: 1px solid #e8e8e8; text-align: center; white-space: nowrap; }
+  td:first-child, td:nth-child(2) { text-align: left; }
+  td.divider { border-right: 2px solid #d0d0d0; }
+  tr:hover { background: #f5f8fc; }
+  tr.total-row { background: #E1ECF8; font-weight: 700; }
+  tr.total-row:hover { background: #c4d8ec; }
+  tr.summary-row { background: #E1ECF8; font-weight: 700; }
+  tr.summary-row:hover { background: #b8cfe2; cursor: pointer; }
+  tr.grand-row { background: #003055; color: white; font-weight: 700; font-size: 13px; }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge-y { background: #D9EEE9; color: #006100; }
+  .badge-n { background: #FCE4EC; color: #C00000; }
+  .badge-cab { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; }
+  .cab-lit { background: #D9EEE9; color: #006100; }
+  .cab-set { background: #EAF3D5; color: #28BAA5; }
+  .cab-construction { background: #FFEFCF; color: #003055; }
+  .cab-lease { background: #E1ECF8; color: #0089CF; }
+  .cab-permitting { background: #FCE4EC; color: #C00000; }
+
+  .pct-bar { display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .pct-bar-bg { width: 50px; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; }
+  .pct-bar-fill { height: 100%; border-radius: 4px; }
+
+  /* Construction track bars */
+  .track { display: flex; align-items: center; gap: 6px; min-width: 150px; }
+  .track-bar { flex: 1; height: 14px; background: #f0f0f0; border-radius: 3px; overflow: hidden; }
+  .track-fill { height: 100%; border-radius: 3px; }
+  .track-fill.ae { background: #0089CF; }
+  .track-fill.ug { background: #FFC20E; }
+  .track-fill.fiber { background: #A6CE39; }
+  .track-label { font-size: 11px; font-weight: 600; min-width: 78px; text-align: right; color: #555; white-space: nowrap; }
+  .permit-info { font-size: 11px; white-space: nowrap; }
+  .permit-info .backlog { font-weight: 700; }
+
+  /* Utility breakdown */
+  .utility-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .utility-card { background: white; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .utility-card h4 { font-size: 13px; color: #003055; margin-bottom: 8px; }
+  .utility-card .fda-pct { font-size: 11px; color: #888; margin-bottom: 10px; }
+  .util-row { display: flex; align-items: center; padding: 4px 0; font-size: 12px; }
+  .util-name { width: 70px; font-weight: 600; }
+  .util-bar-bg { flex: 1; height: 16px; background: #f0f0f0; border-radius: 3px; overflow: hidden; margin: 0 8px; position: relative; }
+  .util-bar-fill { height: 100%; border-radius: 3px; }
+  .util-count { width: 80px; text-align: right; font-size: 11px; color: #666; }
+
+  .footer { text-align: center; padding: 20px; font-size: 11px; color: #aaa; }
+
+  @media (max-width: 1000px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Augusta County — Construction Dashboard</h1>
+  <p>NTP tracking, construction progress, and milestone readiness | Test Data — February 2026</p>
+</div>
+
+<div class="container">
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="filter-bar">
+    <label>Filter by FSA:</label>
+    <button class="fsa-btn active" data-fsa="all" onclick="filterFSA('all')">All FSAs</button>
+    <button class="fsa-btn" data-fsa="1" onclick="filterFSA('1')">FSA 1</button>
+    <button class="fsa-btn" data-fsa="2" onclick="filterFSA('2')">FSA 2</button>
+    <button class="fsa-btn" data-fsa="3" onclick="filterFSA('3')">FSA 3</button>
+    <button class="fsa-btn" data-fsa="4" onclick="filterFSA('4')">FSA 4</button>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <h3>Construction Completion by FSA</h3>
+      <div class="chart-container"><canvas id="constructionChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>NTP Received vs Not Received by FSA</h3>
+      <div class="chart-container"><canvas id="ntpChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <h3 id="tableTitle">FDA Detail — All FSAs</h3>
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2">FSA</th><th rowspan="2">FDA</th><th rowspan="2">NTP %</th><th rowspan="2">Passings</th>
+          <th rowspan="2">RTC</th><th rowspan="2">RTM</th><th rowspan="2">RTS</th><th rowspan="2" style="border-right:2px solid rgba(255,255,255,0.3)">Cabinet</th>
+          <th class="grp-ae" colspan="2" style="border-right:2px solid rgba(255,255,255,0.3)">Aerial</th>
+          <th class="grp-ug" colspan="3">Underground</th>
+        </tr>
+        <tr>
+          <th class="sub-ae">Infrastructure</th><th class="sub-ae" style="border-right:2px solid #d0d0d0">Fiber</th>
+          <th class="sub-ug">Infrastructure</th><th class="sub-ug">Fiber</th><th class="sub-permit">Backlog</th>
+        </tr>
+      </thead>
+      <tbody id="fdaTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="table-card">
+    <h3 id="utilTitle">NTP by Utility per FDA</h3>
+    <div class="utility-grid" id="utilGrid"></div>
+  </div>
+</div>
+
+<div class="footer">Augusta County Construction Dashboard — Prototype v2.0 | Test Data</div>
+
+<script>
+// ===== TEST DATA =====
+const FDA_DATA = [
+  // FSA 1 — mixed stages (6 FDAs)
+  {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0101",ntp_pct:28.5,passings:156,rtc:"N",rtm:"N",rts:"N",cabinet:"In Permitting",cp_ae:1.8,cp_ug:4.2,strand:0.5,conduit:0.8,ae_fiber:0.2,ug_fiber:0.1,permit_ug:2.1,poles:47,ntp_yes:13,ntp_no:34},
+  {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0102",ntp_pct:65.3,passings:215,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.2,cp_ug:5.1,strand:2.4,conduit:2.8,ae_fiber:1.8,ug_fiber:1.2,permit_ug:3.5,poles:98,ntp_yes:64,ntp_no:34},
+  {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0103",ntp_pct:8.2,passings:122,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.4,cp_ug:3.8,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:1.5,poles:49,ntp_yes:4,ntp_no:45},
+  {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0104",ntp_pct:51.8,passings:189,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:2.6,cp_ug:6.3,strand:1.9,conduit:3.1,ae_fiber:1.1,ug_fiber:1.5,permit_ug:4.2,poles:85,ntp_yes:44,ntp_no:41},
+  {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0105",ntp_pct:80.5,passings:134,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:2.2,cp_ug:2.9,strand:2.0,conduit:2.5,ae_fiber:1.9,ug_fiber:1.8,permit_ug:2.9,poles:62,ntp_yes:50,ntp_no:12},
+  {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0106",ntp_pct:35.0,passings:80,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.6,cp_ug:2.4,strand:0.7,conduit:1.0,ae_fiber:0.3,ug_fiber:0.2,permit_ug:1.2,poles:40,ntp_yes:14,ntp_no:26},
+
+  // FSA 2 — mid stage (4 FDAs)
+  {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0201",ntp_pct:42.1,passings:168,rtc:"N",rtm:"N",rts:"N",cabinet:"Lease Signed",cp_ae:2.4,cp_ug:7.1,strand:1.2,conduit:2.3,ae_fiber:0.5,ug_fiber:0.7,permit_ug:5.2,poles:71,ntp_yes:30,ntp_no:41},
+  {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0202",ntp_pct:73.8,passings:203,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:3.1,cp_ug:4.8,strand:2.8,conduit:3.5,ae_fiber:2.2,ug_fiber:2.0,permit_ug:4.8,poles:122,ntp_yes:90,ntp_no:32},
+  {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0203",ntp_pct:15.6,passings:141,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.9,cp_ug:5.4,strand:0.2,conduit:0.6,ae_fiber:0.0,ug_fiber:0.2,permit_ug:3.1,poles:45,ntp_yes:7,ntp_no:38},
+  {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0204",ntp_pct:61.5,passings:195,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:2.8,cp_ug:6.2,strand:1.8,conduit:2.9,ae_fiber:1.3,ug_fiber:1.1,permit_ug:4.6,poles:104,ntp_yes:64,ntp_no:40},
+
+  // FSA 3 — advanced (5 FDAs)
+  {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0301",ntp_pct:88.2,passings:247,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"Cabinet Lit",cp_ae:4.2,cp_ug:3.6,strand:4.0,conduit:3.4,ae_fiber:3.8,ug_fiber:3.2,permit_ug:3.6,poles:136,ntp_yes:120,ntp_no:16},
+  {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0302",ntp_pct:76.3,passings:189,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.5,cp_ug:5.2,strand:3.2,conduit:4.1,ae_fiber:2.6,ug_fiber:2.8,permit_ug:5.2,poles:98,ntp_yes:75,ntp_no:23},
+  {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0303",ntp_pct:92.1,passings:164,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:2.8,cp_ug:2.1,strand:2.7,conduit:2.0,ae_fiber:2.5,ug_fiber:1.9,permit_ug:2.1,poles:89,ntp_yes:82,ntp_no:7},
+  {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0304",ntp_pct:69.4,passings:217,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:4.1,cp_ug:6.8,strand:3.6,conduit:5.2,ae_fiber:2.9,ug_fiber:3.5,permit_ug:6.8,poles:144,ntp_yes:100,ntp_no:44},
+  {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0305",ntp_pct:55.3,passings:127,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.3,cp_ug:4.5,strand:1.4,conduit:2.1,ae_fiber:0.8,ug_fiber:0.9,permit_ug:3.2,poles:74,ntp_yes:41,ntp_no:33},
+
+  // FSA 4 — early stage (3 FDAs)
+  {fsa:"VA-AUGU-04",fsa_num:4,fda:"VAAUGU0401",ntp_pct:22.3,passings:185,rtc:"N",rtm:"N",rts:"N",cabinet:"In Permitting",cp_ae:1.7,cp_ug:5.8,strand:0.3,conduit:0.8,ae_fiber:0.1,ug_fiber:0.2,permit_ug:3.4,poles:57,ntp_yes:13,ntp_no:44},
+  {fsa:"VA-AUGU-04",fsa_num:4,fda:"VAAUGU0402",ntp_pct:46.2,passings:142,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.4,cp_ug:6.1,strand:1.1,conduit:1.8,ae_fiber:0.6,ug_fiber:0.5,permit_ug:4.2,poles:65,ntp_yes:30,ntp_no:35},
+  {fsa:"VA-AUGU-04",fsa_num:4,fda:"VAAUGU0403",ntp_pct:12.8,passings:98,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.3,cp_ug:3.6,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:1.8,poles:39,ntp_yes:5,ntp_no:34}
+];
+
+const UTIL_DATA = [
+  // FSA 1
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0101",owner:"DOM",total:32,yes:9,no:23,pct:28.1},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0101",owner:"SVEC",total:15,yes:4,no:11,pct:26.7},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0102",owner:"DOM",total:68,yes:52,no:16,pct:76.5},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0102",owner:"SVEC",total:30,yes:12,no:18,pct:40.0},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0103",owner:"SVEC",total:49,yes:4,no:45,pct:8.2},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0104",owner:"DOM",total:52,yes:35,no:17,pct:67.3},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0104",owner:"VERIZON",total:33,yes:9,no:24,pct:27.3},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0105",owner:"DOM",total:62,yes:50,no:12,pct:80.6},
+  {fsa:"VA-AUGU-01",fda:"VAAUGU0106",owner:"SVEC",total:40,yes:14,no:26,pct:35.0},
+  // FSA 2
+  {fsa:"VA-AUGU-02",fda:"VAAUGU0201",owner:"DOM",total:42,yes:25,no:17,pct:59.5},
+  {fsa:"VA-AUGU-02",fda:"VAAUGU0201",owner:"SVEC",total:29,yes:5,no:24,pct:17.2},
+  {fsa:"VA-AUGU-02",fda:"VAAUGU0202",owner:"DOM",total:92,yes:76,no:16,pct:82.6},
+  {fsa:"VA-AUGU-02",fda:"VAAUGU0202",owner:"VERIZON",total:30,yes:14,no:16,pct:46.7},
+  {fsa:"VA-AUGU-02",fda:"VAAUGU0203",owner:"SVEC",total:45,yes:7,no:38,pct:15.6},
+  {fsa:"VA-AUGU-02",fda:"VAAUGU0204",owner:"DOM",total:78,yes:57,no:21,pct:73.1},
+  {fsa:"VA-AUGU-02",fda:"VAAUGU0204",owner:"VERIZON",total:26,yes:7,no:19,pct:26.9},
+  // FSA 3
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0301",owner:"DOM",total:110,yes:102,no:8,pct:92.7},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0301",owner:"VERIZON",total:26,yes:18,no:8,pct:69.2},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0302",owner:"DOM",total:68,yes:56,no:12,pct:82.4},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0302",owner:"SVEC",total:30,yes:19,no:11,pct:63.3},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0303",owner:"DOM",total:89,yes:82,no:7,pct:92.1},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0303",owner:"VERIZON",total:0,yes:0,no:0,pct:0.0},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0304",owner:"DOM",total:125,yes:102,no:23,pct:81.6},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0304",owner:"SVEC",total:19,yes:0,no:19,pct:0.0},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0305",owner:"DOM",total:48,yes:35,no:13,pct:72.9},
+  {fsa:"VA-AUGU-03",fda:"VAAUGU0305",owner:"VERIZON",total:26,yes:6,no:20,pct:23.1},
+  // FSA 4
+  {fsa:"VA-AUGU-04",fda:"VAAUGU0401",owner:"SVEC",total:57,yes:13,no:44,pct:22.8},
+  {fsa:"VA-AUGU-04",fda:"VAAUGU0402",owner:"DOM",total:38,yes:21,no:17,pct:55.3},
+  {fsa:"VA-AUGU-04",fda:"VAAUGU0402",owner:"VERIZON",total:27,yes:9,no:18,pct:33.3},
+  {fsa:"VA-AUGU-04",fda:"VAAUGU0403",owner:"SVEC",total:39,yes:5,no:34,pct:12.8}
+];
+
+let currentFSA = 'all';
+let constructionChart, ntpChart;
+
+function pctColor(p) {
+  if (p >= 80) return '#28BAA5';
+  if (p >= 50) return '#FFC20E';
+  return '#e74c3c';
+}
+
+function cabBadge(status) {
+  if (!status) return '';
+  const cls = {'Cabinet Lit':'cab-lit','Cabinet Set':'cab-set','Under Construction':'cab-construction','Lease Signed':'cab-lease','In Permitting':'cab-permitting'};
+  return `<span class="badge-cab ${cls[status]||'cab-permitting'}">${status}</span>`;
+}
+
+// ===== KPIs =====
+function renderKPIs(filter) {
+  const data = filter === 'all' ? FDA_DATA : FDA_DATA.filter(d => d.fsa_num == filter);
+  const totalPoles = data.reduce((s,d) => s + d.poles, 0);
+  const totalYes = data.reduce((s,d) => s + d.ntp_yes, 0);
+  const pct = totalPoles > 0 ? (totalYes/totalPoles*100).toFixed(1) : '0.0';
+  const rtcPass = data.filter(d => d.rtc==='Y').reduce((s,d) => s + d.passings, 0);
+  const rtmPass = data.filter(d => d.rtm==='Y').reduce((s,d) => s + d.passings, 0);
+  const rtsPass = data.filter(d => d.rts==='Y').reduce((s,d) => s + d.passings, 0);
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi-card"><div class="label">Total Poles</div><div class="value">${totalPoles.toLocaleString()}</div><div class="sub">${data.length} FDAs</div></div>
+    <div class="kpi-card"><div class="label">Overall NTP %</div><div class="value" style="color:${pctColor(parseFloat(pct))}">${pct}%</div><div class="sub">${totalPoles - totalYes} remaining</div></div>
+    <div class="kpi-card"><div class="label">RTC'd Passings</div><div class="value" style="color:#0089CF">${rtcPass.toLocaleString()}</div><div class="sub">${data.filter(d=>d.rtc==='Y').length} FDAs released</div></div>
+    <div class="kpi-card"><div class="label">RTM'd Passings</div><div class="value" style="color:#28BAA5">${rtmPass.toLocaleString()}</div><div class="sub">${data.filter(d=>d.rtm==='Y').length} FDAs released</div></div>
+    <div class="kpi-card"><div class="label">RTS'd Passings</div><div class="value" style="color:#28BAA5">${rtsPass.toLocaleString()}</div><div class="sub">${data.filter(d=>d.rts==='Y').length} FDAs released</div></div>
+  `;
+}
+
+// ===== Construction Chart =====
+function getConstructionData(filter) {
+  if (filter === 'all') {
+    const fsaNums = [...new Set(FDA_DATA.map(d => d.fsa_num))].sort((a,b)=>a-b);
+    return fsaNums.map(n => {
+      const fdas = FDA_DATA.filter(d => d.fsa_num === n);
+      const planned = fdas.reduce((s,d) => s + d.cp_ae + d.cp_ug, 0);
+      const built = fdas.reduce((s,d) => s + d.strand + d.conduit, 0);
+      return { label: 'FSA ' + n, planned, built };
+    });
+  } else {
+    return FDA_DATA.filter(d => d.fsa_num == filter).map(d => ({
+      label: d.fda.replace('VAAUGU0',''),
+      planned: d.cp_ae + d.cp_ug,
+      built: d.strand + d.conduit
+    }));
+  }
+}
+
+const targetLinePlugin = {
+  id: 'targetLine75',
+  afterDraw(chart) {
+    if (chart.canvas.id !== 'constructionChart') return;
+    const meta0 = chart.getDatasetMeta(0);
+    const meta1 = chart.getDatasetMeta(1);
+    if (!meta0.data.length) return;
+    const ctx = chart.ctx;
+    ctx.save();
+    meta0.data.forEach((bar, i) => {
+      const built = chart.data.datasets[0].data[i];
+      const remaining = chart.data.datasets[1].data[i];
+      const total = built + remaining;
+      if (total === 0) return;
+      const targetVal = total * 0.75;
+      const yBottom = chart.scales.y.getPixelForValue(0);
+      const yTarget = chart.scales.y.getPixelForValue(targetVal);
+      const x = bar.x;
+      const halfWidth = bar.width / 2 + 4;
+      ctx.strokeStyle = '#e74c3c';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x - halfWidth, yTarget);
+      ctx.lineTo(x + halfWidth, yTarget);
+      ctx.stroke();
+      // pct label
+      const pct = ((built / total) * 100).toFixed(0);
+      ctx.fillStyle = '#555';
+      ctx.font = 'bold 10px Segoe UI';
+      ctx.textAlign = 'center';
+      const yTop = chart.scales.y.getPixelForValue(total);
+      ctx.fillText(pct + '%', x, yTop - 6);
+    });
+    // legend for target line
+    ctx.strokeStyle = '#e74c3c';
+    ctx.lineWidth = 2;
+    const lx = chart.chartArea.left + 6;
+    const ly = chart.chartArea.top + 10;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx+18, ly); ctx.stroke();
+    ctx.fillStyle = '#e74c3c';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.fillText('75% RTS Target', lx+22, ly+3);
+    ctx.restore();
+  }
+};
+Chart.register(targetLinePlugin);
+
+function renderConstructionChart(filter) {
+  const ctx = document.getElementById('constructionChart').getContext('2d');
+  if (constructionChart) constructionChart.destroy();
+  const cData = getConstructionData(filter);
+
+  constructionChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: cData.map(d => d.label),
+      datasets: [{
+        label: 'Built (miles)',
+        data: cData.map(d => +d.built.toFixed(1)),
+        backgroundColor: '#0089CF',
+        borderRadius: 4,
+      },{
+        label: 'Remaining (miles)',
+        data: cData.map(d => +(d.planned - d.built).toFixed(1)),
+        backgroundColor: '#E1ECF8',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#f0f0f0' }, title: { display: true, text: 'Miles', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ===== NTP Chart =====
+function renderNTPChart(filter) {
+  const ctx = document.getElementById('ntpChart').getContext('2d');
+  if (ntpChart) ntpChart.destroy();
+
+  let labels, chartYes, chartNo;
+  if (filter === 'all') {
+    const fsaNums = [...new Set(FDA_DATA.map(d => d.fsa_num))].sort((a,b)=>a-b);
+    labels = fsaNums.map(n => 'FSA ' + n);
+    chartYes = fsaNums.map(n => FDA_DATA.filter(d=>d.fsa_num===n).reduce((s,d)=>s+d.ntp_yes,0));
+    chartNo = fsaNums.map(n => FDA_DATA.filter(d=>d.fsa_num===n).reduce((s,d)=>s+d.ntp_no,0));
+  } else {
+    const fdas = FDA_DATA.filter(d => d.fsa_num == filter);
+    labels = fdas.map(d => d.fda.replace('VAAUGU0',''));
+    chartYes = fdas.map(d => d.ntp_yes);
+    chartNo = fdas.map(d => d.ntp_no);
+  }
+
+  ntpChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'NTP Received',
+        data: chartYes,
+        backgroundColor: '#0089CF',
+        borderRadius: 4,
+      },{
+        label: 'NTP Not Received',
+        data: chartNo,
+        backgroundColor: '#D9EEE9',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#f0f0f0' }, title: { display: true, text: 'Poles', font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ===== FDA Table =====
+function trackCell(actual, planned, cls, isDivider) {
+  const pct = planned > 0 ? Math.min(100, (actual/planned)*100) : 0;
+  const divCls = isDivider ? ' class="divider"' : '';
+  return `<td${divCls}><div class="track"><div class="track-bar"><div class="track-fill ${cls}" style="width:${pct.toFixed(0)}%"></div></div><div class="track-label">${actual.toFixed(1)} / ${planned.toFixed(1)} mi</div></div></td>`;
+}
+
+function permitCell(remaining, permitsNeeded) {
+  if (remaining <= 0) return '<td><span class="permit-info" style="color:#aaa">—</span></td>';
+  let content = `<span style="font-weight:700">${remaining.toFixed(1)} mi</span> left`;
+  if (permitsNeeded > 0) {
+    content += ` · <span class="backlog" style="color:#e74c3c;font-weight:700">${permitsNeeded.toFixed(1)} mi unpermitted</span>`;
+  }
+  return `<td><span class="permit-info">${content}</span></td>`;
+}
+
+function renderTable(filter) {
+  const data = filter === 'all' ? FDA_DATA : FDA_DATA.filter(d => d.fsa_num == filter);
+  const isSummary = (filter === 'all');
+  const title = isSummary ? 'FSA Summary — Click an FSA to see FDA detail' : `FDA Detail — FSA ${filter}`;
+  document.getElementById('tableTitle').textContent = title;
+
+  let html = '';
+  const groups = {};
+  data.forEach(d => { if (!groups[d.fsa]) groups[d.fsa] = []; groups[d.fsa].push(d); });
+
+  let gt={poles:0,ntp_yes:0,ntp_no:0,passings:0,cp_ae:0,cp_ug:0,strand:0,conduit:0,ae_fiber:0,ug_fiber:0,permit_ug:0};
+  let gtRtcP=0, gtRtmP=0, gtRtsP=0;
+
+  Object.keys(groups).sort().forEach(fsa => {
+    const rows = groups[fsa];
+    let st={poles:0,ntp_yes:0,ntp_no:0,passings:0,cp_ae:0,cp_ug:0,strand:0,conduit:0,ae_fiber:0,ug_fiber:0,permit_ug:0};
+    rows.forEach(d => { for (const k in st) st[k] += d[k] || 0; });
+    const rtcP = rows.filter(d => d.rtc==='Y').reduce((s,d) => s+d.passings, 0);
+    const rtmP = rows.filter(d => d.rtm==='Y').reduce((s,d) => s+d.passings, 0);
+    const rtsP = rows.filter(d => d.rts==='Y').reduce((s,d) => s+d.passings, 0);
+
+    // In "All FSAs" view, show only FSA summary rows
+    if (!isSummary) {
+      rows.forEach(d => {
+        const c = pctColor(d.ntp_pct);
+        html += `<tr>
+          <td>${d.fsa}</td><td>${d.fda}</td>
+          <td><div class="pct-bar"><div class="pct-bar-bg"><div class="pct-bar-fill" style="width:${d.ntp_pct}%;background:${c}"></div></div><span style="color:${c};font-weight:600;font-size:11px">${d.ntp_pct}%</span></div></td>
+          <td>${d.passings.toLocaleString()}</td>
+          <td><span class="badge ${d.rtc==='Y'?'badge-y':'badge-n'}">${d.rtc}</span></td>
+          <td><span class="badge ${d.rtm==='Y'?'badge-y':'badge-n'}">${d.rtm}</span></td>
+          <td><span class="badge ${d.rts==='Y'?'badge-y':'badge-n'}">${d.rts}</span></td>
+          <td class="divider">${cabBadge(d.cabinet)}</td>
+          ${trackCell(d.strand, d.cp_ae, 'ae', false)}
+          ${trackCell(d.ae_fiber, d.cp_ae, 'fiber', true)}
+          ${trackCell(d.conduit, d.cp_ug, 'ug', false)}
+          ${trackCell(d.ug_fiber, d.cp_ug, 'fiber', false)}
+          ${permitCell(d.cp_ug - d.conduit, Math.max(0, d.cp_ug - d.permit_ug))}
+        </tr>`;
+      });
+    }
+
+    // FSA summary/total row
+    const sp = st.poles>0?(st.ntp_yes/st.poles*100).toFixed(1):'0.0';
+    const sc = pctColor(parseFloat(sp));
+    const cabFda = rows.find(d => d.cabinet);
+    const cabDisplay = cabFda ? cabBadge(cabFda.cabinet) : '';
+    const rowClass = isSummary ? 'summary-row' : 'total-row';
+    const fsaNum = rows[0].fsa_num;
+    const clickAttr = isSummary ? ` onclick="filterFSA('${fsaNum}')" style="cursor:pointer"` : '';
+    const fdaCount = isSummary ? `<span style="font-size:10px;color:#888;font-weight:400">${rows.length} FDAs</span>` : 'TOTAL';
+    html += `<tr class="${rowClass}"${clickAttr}>
+      <td>${fsa}</td><td>${fdaCount}</td>
+      <td><span style="color:${sc};font-weight:700">${sp}%</span></td>
+      <td>${st.passings.toLocaleString()}</td>
+      <td>${rtcP.toLocaleString()}</td><td>${rtmP.toLocaleString()}</td><td>${rtsP.toLocaleString()}</td><td class="divider">${isSummary ? cabDisplay : ''}</td>
+      ${trackCell(st.strand, st.cp_ae, 'ae', false)}
+      ${trackCell(st.ae_fiber, st.cp_ae, 'fiber', true)}
+      ${trackCell(st.conduit, st.cp_ug, 'ug', false)}
+      ${trackCell(st.ug_fiber, st.cp_ug, 'fiber', false)}
+      ${permitCell(st.cp_ug - st.conduit, Math.max(0, st.cp_ug - st.permit_ug))}
+    </tr>`;
+    for (const k in gt) gt[k] += st[k];
+    gtRtcP += rtcP; gtRtmP += rtmP; gtRtsP += rtsP;
+  });
+
+  // Grand total
+  const gp = gt.poles>0?(gt.ntp_yes/gt.poles*100).toFixed(1):'0.0';
+  const gc = pctColor(parseFloat(gp));
+  html += `<tr class="grand-row">
+    <td>AUGUSTA</td><td>GRAND TOTAL</td>
+    <td><span style="color:${gc}">${gp}%</span></td>
+    <td>${gt.passings.toLocaleString()}</td>
+    <td>${gtRtcP.toLocaleString()}</td><td>${gtRtmP.toLocaleString()}</td><td>${gtRtsP.toLocaleString()}</td><td class="divider"></td>
+    ${trackCell(gt.strand, gt.cp_ae, 'ae', false)}
+    ${trackCell(gt.ae_fiber, gt.cp_ae, 'fiber', true)}
+    ${trackCell(gt.conduit, gt.cp_ug, 'ug', false)}
+    ${trackCell(gt.ug_fiber, gt.cp_ug, 'fiber', false)}
+    ${permitCell(gt.cp_ug - gt.conduit, Math.max(0, gt.cp_ug - gt.permit_ug))}
+  </tr>`;
+
+  document.getElementById('fdaTableBody').innerHTML = html;
+}
+
+// ===== Utility Cards =====
+function buildUtilRows(utilRecords) {
+  let rows = '';
+  utilRecords.forEach(u => {
+    const c = pctColor(u.pct);
+    const w = u.total > 0 ? (u.yes/u.total*100) : 0;
+    rows += `<div class="util-row">
+      <div class="util-name">${u.owner}</div>
+      <div class="util-bar-bg"><div class="util-bar-fill" style="width:${w}%;background:${c}"></div></div>
+      <div class="util-count">${u.yes}/${u.total} (${u.pct}%)</div>
+    </div>`;
+  });
+  return rows;
+}
+
+function renderUtilGrid(filter) {
+  const isSummary = (filter === 'all');
+  const title = isSummary ? 'NTP by Utility per FSA — Click an FSA for FDA detail' : `NTP by Utility — FSA ${filter}`;
+  document.getElementById('utilTitle').textContent = title;
+
+  let html = '';
+
+  if (isSummary) {
+    // Aggregate utility data by FSA
+    const fsaNums = [...new Set(FDA_DATA.map(d => d.fsa_num))].sort((a,b)=>a-b);
+    fsaNums.forEach(n => {
+      const fsaFdas = FDA_DATA.filter(d => d.fsa_num === n);
+      const fsaName = fsaFdas[0].fsa;
+      const fsaUtils = UTIL_DATA.filter(u => fsaFdas.some(f => f.fda === u.fda));
+      // Aggregate by owner
+      const owners = {};
+      fsaUtils.forEach(u => {
+        if (!owners[u.owner]) owners[u.owner] = {owner:u.owner, yes:0, no:0, total:0};
+        owners[u.owner].yes += u.yes;
+        owners[u.owner].no += u.no;
+        owners[u.owner].total += u.total;
+      });
+      const aggUtils = Object.values(owners).sort((a,b) => a.owner.localeCompare(b.owner)).map(o => ({
+        ...o, pct: o.total > 0 ? +((o.yes/o.total)*100).toFixed(1) : 0
+      }));
+      const totalPoles = fsaFdas.reduce((s,d) => s+d.poles, 0);
+      const totalYes = fsaFdas.reduce((s,d) => s+d.ntp_yes, 0);
+      const ntpPct = totalPoles > 0 ? ((totalYes/totalPoles)*100).toFixed(1) : '0.0';
+      const totalPass = fsaFdas.reduce((s,d) => s+d.passings, 0);
+      html += `<div class="utility-card" style="cursor:pointer" onclick="filterFSA('${n}')">
+        <h4>${fsaName} <span style="font-size:10px;color:#888;font-weight:400">${fsaFdas.length} FDAs</span></h4>
+        <div class="fda-pct">${totalPoles} poles | ${ntpPct}% NTP | ${totalPass.toLocaleString()} passings</div>
+        ${buildUtilRows(aggUtils)}
+      </div>`;
+    });
+  } else {
+    // FDA-level detail for selected FSA
+    const fdas = FDA_DATA.filter(d => d.fsa_num == filter);
+    fdas.forEach(fda => {
+      const utils = UTIL_DATA.filter(u => u.fda === fda.fda);
+      if (utils.length === 0) return;
+      html += `<div class="utility-card">
+        <h4>${fda.fda}${fda.cabinet?' <span class="badge-cab cab-lit">'+fda.cabinet+'</span>':''}</h4>
+        <div class="fda-pct">${fda.poles} poles | ${fda.ntp_pct}% NTP | ${fda.passings} passings</div>
+        ${buildUtilRows(utils)}
+      </div>`;
+    });
+  }
+
+  document.getElementById('utilGrid').innerHTML = html;
+}
+
+// ===== Master Filter =====
+function filterFSA(fsa) {
+  currentFSA = fsa;
+  document.querySelectorAll('.fsa-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-fsa="${fsa}"]`).classList.add('active');
+  renderKPIs(fsa);
+  renderConstructionChart(fsa);
+  renderNTPChart(fsa);
+  renderTable(fsa);
+  renderUtilGrid(fsa);
+}
+
+filterFSA('all');
+// Deep-link: if opened with ?fsa=3, auto-filter to that FSA
+(function(){const p=new URLSearchParams(window.location.search);const f=p.get('fsa');if(f)filterFSA(f);})();
+</script>
+</body>
+</html>

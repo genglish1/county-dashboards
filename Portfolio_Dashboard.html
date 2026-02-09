@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #003055 0%, #0089CF 100%);
+            color: white;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 48, 85, 0.15);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.95;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.75rem 1.5rem;
+            border: 2px solid #0089CF;
+            background: white;
+            color: #0089CF;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background: #0089CF;
+            color: white;
+        }
+
+        .filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 137, 207, 0.3);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid #0089CF;
+        }
+
+        .kpi-label {
+            font-size: 0.85rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-subtitle {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 0.25rem;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #003055;
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #003055;
+            margin-bottom: 1rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .table-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th {
+            text-align: left;
+            padding: 1rem;
+            font-weight: 600;
+            color: white;
+            background-color: #003055;
+            border-bottom: 2px solid #0089CF;
+        }
+
+        th.aerial-header {
+            background-color: #0089CF;
+        }
+
+        th.underground-header {
+            background-color: #FFC20E;
+            color: #003055;
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        tr.summary-row {
+            background-color: #E1ECF8;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        tr.summary-row:hover {
+            background-color: #D9EEE9;
+        }
+
+        tr.total-row {
+            background-color: #003055;
+            color: white;
+            font-weight: 700;
+        }
+
+        tr.total-row td {
+            border-bottom-color: #0089CF;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-yes {
+            background-color: #D9EEE9;
+            color: #0d6e3f;
+        }
+
+        .badge-no {
+            background-color: #ffe6e6;
+            color: #c41e3a;
+        }
+
+        .track {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 150px;
+        }
+
+        .track-bar {
+            flex: 1;
+            height: 14px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .track-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .track-fill.ae {
+            background: #0089CF;
+        }
+
+        .track-fill.ug {
+            background: #FFC20E;
+        }
+
+        .track-fill.fiber {
+            background: #A6CE39;
+        }
+
+        .track-label {
+            font-size: 11px;
+            font-weight: 600;
+            min-width: 90px;
+            text-align: right;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        .utility-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .utility-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .utility-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #003055;
+            margin-bottom: 1rem;
+        }
+
+        .utility-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+            gap: 1rem;
+        }
+
+        .utility-name {
+            font-weight: 500;
+            min-width: 80px;
+            color: #003055;
+        }
+
+        .utility-progress {
+            flex: 1;
+            background-color: #E1ECF8;
+            border-radius: 4px;
+            height: 24px;
+            overflow: hidden;
+            display: flex;
+            position: relative;
+        }
+
+        .utility-fill {
+            height: 100%;
+            background-color: #28BAA5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .utility-percent {
+            font-weight: 600;
+            color: #003055;
+            min-width: 45px;
+            text-align: right;
+        }
+
+        .footer {
+            background-color: #003055;
+            color: white;
+            padding: 2rem;
+            margin-top: 3rem;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .drill-link {
+            color: #0089CF;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 500;
+            margin-left: 0.5rem;
+        }
+
+        .drill-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .utility-grid {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                font-size: 0.8rem;
+            }
+
+            td, th {
+                padding: 0.5rem;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Portfolio Dashboard</h1>
+        <p>Construction progress across all counties | Test Data — February 2026</p>
+    </div>
+
+    <div class="container">
+        <div class="filter-bar">
+            <button class="filter-btn active" data-county="all" onclick="filterCounty('all')">All Counties</button>
+            <button class="filter-btn" data-county="rockingham" onclick="filterCounty('rockingham')">Rockingham (7 FSAs, 37 FDAs)</button>
+            <button class="filter-btn" data-county="augusta" onclick="filterCounty('augusta')">Augusta (4 FSAs, 18 FDAs)</button>
+            <button class="filter-btn" data-county="warren" onclick="filterCounty('warren')">Warren (3 FSAs, 12 FDAs)</button>
+        </div>
+
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="charts-row">
+            <div class="chart-card">
+                <div class="chart-title">Construction Progress</div>
+                <div class="chart-container">
+                    <canvas id="constructionChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">NTP Status</div>
+                <div class="chart-container">
+                    <canvas id="ntpChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem;">
+                <div class="chart-title" style="margin-bottom:0;">Summary</div>
+                <a id="countyLink" href="#" target="_blank" style="display:none; font-size:13px; color:#0089CF; text-decoration:none; font-weight:600;">View Full County Dashboard &rarr;</a>
+            </div>
+            <table id="summaryTable"></table>
+        </div>
+
+        <div class="utility-grid" id="utilityGrid"></div>
+    </div>
+
+    <div class="footer">
+        Portfolio Dashboard | Test Data — February 2026
+    </div>
+
+    <script>
+        // Brand Colors
+        const COLORS = {
+            navy: '#003055',
+            blue: '#0089CF',
+            teal: '#28BAA5',
+            green: '#A6CE39',
+            gold: '#FFC20E',
+            lightBlue: '#E1ECF8',
+            lightTeal: '#D9EEE9',
+            lightGreen: '#EAF3D5',
+            lightGold: '#FFEFCF',
+            red: '#e74c3c'
+        };
+
+        // Counties configuration
+        const COUNTIES = {
+            rockingham: { name: 'Rockingham County', code: 'ROCK', fsas: 7, fdas: 37, file: 'Rockingham_Dashboard.html' },
+            augusta: { name: 'Augusta County', code: 'AUGU', fsas: 4, fdas: 18, file: 'Augusta_Dashboard.html' },
+            warren: { name: 'Warren County', code: 'WARR', fsas: 3, fdas: 12, file: 'Warren_Dashboard.html' }
+        };
+
+        let currentFilter = 'all';
+        let constructionChart = null;
+        let ntpChart = null;
+
+        // 75% RTS Target Line Plugin
+        const targetLinePlugin = {
+            id: 'targetLine',
+            afterDatasetsDraw(chart) {
+                const { ctx, scales: { x, y } } = chart;
+                const meta0 = chart.getDatasetMeta(0);
+                const meta1 = chart.getDatasetMeta(1);
+                if (!meta0.data.length) return;
+                ctx.save();
+                ctx.font = '10px sans-serif';
+                for (let i = 0; i < meta0.data.length; i++) {
+                    const built = chart.data.datasets[0].data[i] || 0;
+                    const remaining = chart.data.datasets[1].data[i] || 0;
+                    const total = built + remaining;
+                    if (total === 0) continue;
+                    const targetVal = total * 0.75;
+                    const bar = meta0.data[i];
+                    const yPos = y.getPixelForValue(targetVal);
+                    const halfW = bar.width / 2;
+                    // Red target line
+                    ctx.strokeStyle = COLORS.red;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bar.x - halfW, yPos);
+                    ctx.lineTo(bar.x + halfW, yPos);
+                    ctx.stroke();
+                    // Percentage label above bar
+                    const pct = ((built / total) * 100).toFixed(0);
+                    ctx.fillStyle = '#333';
+                    ctx.textAlign = 'center';
+                    const topY = y.getPixelForValue(total);
+                    ctx.fillText(pct + '%', bar.x, topY - 6);
+                }
+                // Legend label top-left
+                ctx.fillStyle = COLORS.red;
+                ctx.fillRect(chart.chartArea.left, chart.chartArea.top - 14, 12, 2);
+                ctx.fillStyle = '#666';
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText('75% RTS Target', chart.chartArea.left + 16, chart.chartArea.top - 8);
+                ctx.restore();
+            }
+        };
+
+        // FDA_DATA with county field
+        const FDA_DATA = [
+            {fsa:"VA-ROCK-01",fsa_num:1,fda:"VAROCK0101",ntp_pct:12.5,passings:215,rtc:"N",rtm:"N",rts:"N",cabinet:"In Permitting",cp_ae:2.1,cp_ug:5.8,strand:0.4,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:1.2,poles:52,ntp_yes:7,ntp_no:45,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fsa_num:1,fda:"VAROCK0102",ntp_pct:8.3,passings:178,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:3.4,cp_ug:4.2,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:0.0,poles:84,ntp_yes:7,ntp_no:77,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fsa_num:1,fda:"VAROCK0103",ntp_pct:0.0,passings:162,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.8,cp_ug:3.1,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:0.0,poles:21,ntp_yes:0,ntp_no:21,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fsa_num:1,fda:"VAROCK0104",ntp_pct:5.0,passings:198,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.6,cp_ug:6.1,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:2.4,poles:40,ntp_yes:2,ntp_no:38,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fsa_num:1,fda:"VAROCK0105",ntp_pct:72.0,passings:205,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:4.2,cp_ug:3.5,strand:3.1,conduit:1.8,ae_fiber:1.9,ug_fiber:0.6,permit_ug:3.5,poles:50,ntp_yes:36,ntp_no:14,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fsa_num:1,fda:"VAROCK0106",ntp_pct:0.0,passings:138,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.2,cp_ug:2.8,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:0.0,poles:9,ntp_yes:0,ntp_no:9,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fsa_num:1,fda:"VAROCK0107",ntp_pct:91.5,passings:248,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:3.8,cp_ug:2.4,strand:3.6,conduit:2.1,ae_fiber:3.2,ug_fiber:1.5,permit_ug:2.4,poles:59,ntp_yes:54,ntp_no:5,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fsa_num:2,fda:"VAROCK0201",ntp_pct:45.0,passings:252,rtc:"N",rtm:"N",rts:"N",cabinet:"Lease Signed",cp_ae:2.8,cp_ug:12.4,strand:1.1,conduit:3.2,ae_fiber:0.0,ug_fiber:0.0,permit_ug:8.5,poles:80,ntp_yes:36,ntp_no:44,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fsa_num:2,fda:"VAROCK0202",ntp_pct:0.0,passings:185,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.5,cp_ug:4.8,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:2.1,poles:18,ntp_yes:0,ntp_no:18,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fsa_num:2,fda:"VAROCK0203",ntp_pct:38.5,passings:142,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.2,cp_ug:6.3,strand:0.8,conduit:1.4,ae_fiber:0.0,ug_fiber:0.0,permit_ug:4.8,poles:26,ntp_yes:10,ntp_no:16,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fsa_num:3,fda:"VAROCK0301",ntp_pct:70.5,passings:212,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.2,cp_ug:4.1,strand:2.8,conduit:2.9,ae_fiber:2.1,ug_fiber:1.8,permit_ug:4.1,poles:78,ntp_yes:55,ntp_no:23,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fsa_num:3,fda:"VAROCK0302",ntp_pct:93.2,passings:108,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:2.1,cp_ug:2.8,strand:2.1,conduit:2.6,ae_fiber:2.1,ug_fiber:2.4,permit_ug:2.8,poles:44,ntp_yes:41,ntp_no:3,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fsa_num:3,fda:"VAROCK0303",ntp_pct:62.8,passings:195,rtc:"Y",rtm:"N",rts:"N",cabinet:"Under Construction",cp_ae:5.1,cp_ug:7.2,strand:3.8,conduit:4.1,ae_fiber:2.5,ug_fiber:2.2,permit_ug:7.2,poles:148,ntp_yes:93,ntp_no:55,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fsa_num:3,fda:"VAROCK0304",ntp_pct:0.0,passings:172,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:0.8,cp_ug:3.6,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:1.5,poles:6,ntp_yes:0,ntp_no:6,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fsa_num:3,fda:"VAROCK0305",ntp_pct:88.0,passings:131,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:1.9,cp_ug:2.2,strand:1.9,conduit:2.0,ae_fiber:1.7,ug_fiber:1.6,permit_ug:2.2,poles:25,ntp_yes:22,ntp_no:3,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fsa_num:3,fda:"VAROCK0306",ntp_pct:76.5,passings:65,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:1.4,cp_ug:1.8,strand:1.2,conduit:1.2,ae_fiber:0.8,ug_fiber:0.5,permit_ug:1.8,poles:17,ntp_yes:13,ntp_no:4,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fsa_num:4,fda:"VAROCK0401",ntp_pct:82.5,passings:192,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:5.8,cp_ug:6.2,strand:5.2,conduit:5.5,ae_fiber:4.8,ug_fiber:4.1,permit_ug:6.2,poles:126,ntp_yes:104,ntp_no:22,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fsa_num:4,fda:"VAROCK0402",ntp_pct:48.0,passings:82,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.8,cp_ug:3.4,strand:0.9,conduit:1.2,ae_fiber:0.0,ug_fiber:0.0,permit_ug:3.4,poles:33,ntp_yes:16,ntp_no:17,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fsa_num:4,fda:"VAROCK0403",ntp_pct:86.4,passings:258,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"Cabinet Set",cp_ae:3.2,cp_ug:4.8,strand:3.2,conduit:4.5,ae_fiber:3.0,ug_fiber:4.0,permit_ug:4.8,poles:44,ntp_yes:38,ntp_no:6,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fsa_num:4,fda:"VAROCK0404",ntp_pct:0.0,passings:245,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.4,cp_ug:8.5,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:3.2,poles:24,ntp_yes:0,ntp_no:24,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fsa_num:4,fda:"VAROCK0405",ntp_pct:52.0,passings:255,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.6,cp_ug:5.1,strand:2.4,conduit:2.8,ae_fiber:1.2,ug_fiber:0.8,permit_ug:5.1,poles:31,ntp_yes:16,ntp_no:15,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fsa_num:4,fda:"VAROCK0406",ntp_pct:90.6,passings:188,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:2.1,cp_ug:3.2,strand:2.1,conduit:3.1,ae_fiber:2.1,ug_fiber:2.8,permit_ug:3.2,poles:32,ntp_yes:29,ntp_no:3,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fsa_num:5,fda:"VAROCK0501",ntp_pct:78.6,passings:62,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:2.4,cp_ug:1.8,strand:2.2,conduit:1.6,ae_fiber:2.0,ug_fiber:1.4,permit_ug:1.8,poles:42,ntp_yes:33,ntp_no:9,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fsa_num:5,fda:"VAROCK0502",ntp_pct:96.5,passings:115,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"Cabinet Lit",cp_ae:4.2,cp_ug:2.6,strand:4.2,conduit:2.6,ae_fiber:4.2,ug_fiber:2.6,permit_ug:2.6,poles:86,ntp_yes:83,ntp_no:3,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fsa_num:5,fda:"VAROCK0503",ntp_pct:93.8,passings:122,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:3.8,cp_ug:1.4,strand:3.8,conduit:1.4,ae_fiber:3.6,ug_fiber:1.2,permit_ug:1.4,poles:64,ntp_yes:60,ntp_no:4,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fsa_num:6,fda:"VAROCK0601",ntp_pct:0.0,passings:218,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.6,cp_ug:5.2,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:0.0,poles:38,ntp_yes:0,ntp_no:38,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fsa_num:6,fda:"VAROCK0602",ntp_pct:84.0,passings:256,rtc:"Y",rtm:"Y",rts:"N",cabinet:"Cabinet Lit",cp_ae:4.8,cp_ug:6.4,strand:4.5,conduit:5.8,ae_fiber:4.2,ug_fiber:5.1,permit_ug:6.4,poles:94,ntp_yes:79,ntp_no:15,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fsa_num:6,fda:"VAROCK0603",ntp_pct:0.0,passings:42,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:0.4,cp_ug:0.8,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:0.0,poles:2,ntp_yes:0,ntp_no:2,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0701",ntp_pct:36.0,passings:238,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.2,cp_ug:5.8,strand:0.6,conduit:1.1,ae_fiber:0.0,ug_fiber:0.0,permit_ug:4.2,poles:28,ntp_yes:10,ntp_no:18,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0702",ntp_pct:77.1,passings:136,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.6,cp_ug:4.2,strand:3.2,conduit:3.4,ae_fiber:2.8,ug_fiber:2.1,permit_ug:4.2,poles:70,ntp_yes:54,ntp_no:16,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0703",ntp_pct:95.5,passings:84,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:2.8,cp_ug:2.1,strand:2.8,conduit:2.1,ae_fiber:2.8,ug_fiber:2.1,permit_ug:2.1,poles:44,ntp_yes:42,ntp_no:2,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0704",ntp_pct:65.4,passings:172,rtc:"Y",rtm:"N",rts:"N",cabinet:"Cabinet Lit",cp_ae:4.1,cp_ug:7.5,strand:3.2,conduit:4.8,ae_fiber:2.1,ug_fiber:3.2,permit_ug:7.5,poles:78,ntp_yes:51,ntp_no:27,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0705",ntp_pct:68.8,passings:105,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:2.4,cp_ug:3.8,strand:1.8,conduit:2.5,ae_fiber:1.2,ug_fiber:1.5,permit_ug:3.8,poles:48,ntp_yes:33,ntp_no:15,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0706",ntp_pct:90.5,passings:95,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:1.6,cp_ug:1.8,strand:1.6,conduit:1.8,ae_fiber:1.6,ug_fiber:1.8,permit_ug:1.8,poles:21,ntp_yes:19,ntp_no:2,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0707",ntp_pct:46.2,passings:232,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:4.8,cp_ug:8.2,strand:2.1,conduit:2.8,ae_fiber:0.8,ug_fiber:0.5,permit_ug:6.5,poles:145,ntp_yes:67,ntp_no:78,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0708",ntp_pct:55.3,passings:128,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:2.8,cp_ug:5.4,strand:1.4,conduit:2.2,ae_fiber:0.6,ug_fiber:0.8,permit_ug:4.8,poles:76,ntp_yes:42,ntp_no:34,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fsa_num:7,fda:"VAROCK0709",ntp_pct:81.3,passings:132,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:4.2,cp_ug:3.6,strand:4.0,conduit:3.2,ae_fiber:3.6,ug_fiber:2.8,permit_ug:3.6,poles:96,ntp_yes:78,ntp_no:18,county:"rockingham"},
+            {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0101",ntp_pct:28.5,passings:156,rtc:"N",rtm:"N",rts:"N",cabinet:"In Permitting",cp_ae:1.8,cp_ug:4.2,strand:0.5,conduit:0.8,ae_fiber:0.2,ug_fiber:0.1,permit_ug:2.1,poles:47,ntp_yes:13,ntp_no:34,county:"augusta"},
+            {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0102",ntp_pct:65.3,passings:215,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.2,cp_ug:5.1,strand:2.4,conduit:2.8,ae_fiber:1.8,ug_fiber:1.2,permit_ug:3.5,poles:98,ntp_yes:64,ntp_no:34,county:"augusta"},
+            {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0103",ntp_pct:8.2,passings:122,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.4,cp_ug:3.8,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:1.5,poles:49,ntp_yes:4,ntp_no:45,county:"augusta"},
+            {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0104",ntp_pct:51.8,passings:189,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:2.6,cp_ug:6.3,strand:1.9,conduit:3.1,ae_fiber:1.1,ug_fiber:1.5,permit_ug:4.2,poles:85,ntp_yes:44,ntp_no:41,county:"augusta"},
+            {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0105",ntp_pct:80.5,passings:134,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:2.2,cp_ug:2.9,strand:2.0,conduit:2.5,ae_fiber:1.9,ug_fiber:1.8,permit_ug:2.9,poles:62,ntp_yes:50,ntp_no:12,county:"augusta"},
+            {fsa:"VA-AUGU-01",fsa_num:1,fda:"VAAUGU0106",ntp_pct:35.0,passings:80,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.6,cp_ug:2.4,strand:0.7,conduit:1.0,ae_fiber:0.3,ug_fiber:0.2,permit_ug:1.2,poles:40,ntp_yes:14,ntp_no:26,county:"augusta"},
+            {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0201",ntp_pct:42.1,passings:168,rtc:"N",rtm:"N",rts:"N",cabinet:"Lease Signed",cp_ae:2.4,cp_ug:7.1,strand:1.2,conduit:2.3,ae_fiber:0.5,ug_fiber:0.7,permit_ug:5.2,poles:71,ntp_yes:30,ntp_no:41,county:"augusta"},
+            {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0202",ntp_pct:73.8,passings:203,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:3.1,cp_ug:4.8,strand:2.8,conduit:3.5,ae_fiber:2.2,ug_fiber:2.0,permit_ug:4.8,poles:122,ntp_yes:90,ntp_no:32,county:"augusta"},
+            {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0203",ntp_pct:15.6,passings:141,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.9,cp_ug:5.4,strand:0.2,conduit:0.6,ae_fiber:0.0,ug_fiber:0.2,permit_ug:3.1,poles:45,ntp_yes:7,ntp_no:38,county:"augusta"},
+            {fsa:"VA-AUGU-02",fsa_num:2,fda:"VAAUGU0204",ntp_pct:61.5,passings:195,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:2.8,cp_ug:6.2,strand:1.8,conduit:2.9,ae_fiber:1.3,ug_fiber:1.1,permit_ug:4.6,poles:104,ntp_yes:64,ntp_no:40,county:"augusta"},
+            {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0301",ntp_pct:88.2,passings:247,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"Cabinet Lit",cp_ae:4.2,cp_ug:3.6,strand:4.0,conduit:3.4,ae_fiber:3.8,ug_fiber:3.2,permit_ug:3.6,poles:136,ntp_yes:120,ntp_no:16,county:"augusta"},
+            {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0302",ntp_pct:76.3,passings:189,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.5,cp_ug:5.2,strand:3.2,conduit:4.1,ae_fiber:2.6,ug_fiber:2.8,permit_ug:5.2,poles:98,ntp_yes:75,ntp_no:23,county:"augusta"},
+            {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0303",ntp_pct:92.1,passings:164,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:2.8,cp_ug:2.1,strand:2.7,conduit:2.0,ae_fiber:2.5,ug_fiber:1.9,permit_ug:2.1,poles:89,ntp_yes:82,ntp_no:7,county:"augusta"},
+            {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0304",ntp_pct:69.4,passings:217,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:4.1,cp_ug:6.8,strand:3.6,conduit:5.2,ae_fiber:2.9,ug_fiber:3.5,permit_ug:6.8,poles:144,ntp_yes:100,ntp_no:44,county:"augusta"},
+            {fsa:"VA-AUGU-03",fsa_num:3,fda:"VAAUGU0305",ntp_pct:55.3,passings:127,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.3,cp_ug:4.5,strand:1.4,conduit:2.1,ae_fiber:0.8,ug_fiber:0.9,permit_ug:3.2,poles:74,ntp_yes:41,ntp_no:33,county:"augusta"},
+            {fsa:"VA-AUGU-04",fsa_num:4,fda:"VAAUGU0401",ntp_pct:22.3,passings:185,rtc:"N",rtm:"N",rts:"N",cabinet:"In Permitting",cp_ae:1.7,cp_ug:5.8,strand:0.3,conduit:0.8,ae_fiber:0.1,ug_fiber:0.2,permit_ug:3.4,poles:57,ntp_yes:13,ntp_no:44,county:"augusta"},
+            {fsa:"VA-AUGU-04",fsa_num:4,fda:"VAAUGU0402",ntp_pct:46.2,passings:142,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.4,cp_ug:6.1,strand:1.1,conduit:1.8,ae_fiber:0.6,ug_fiber:0.5,permit_ug:4.2,poles:65,ntp_yes:30,ntp_no:35,county:"augusta"},
+            {fsa:"VA-AUGU-04",fsa_num:4,fda:"VAAUGU0403",ntp_pct:12.8,passings:98,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.3,cp_ug:3.6,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:1.8,poles:39,ntp_yes:5,ntp_no:34,county:"augusta"},
+            {fsa:"VA-WARR-01",fsa_num:1,fda:"VAWARR0101",ntp_pct:18.0,passings:142,rtc:"N",rtm:"N",rts:"N",cabinet:"In Permitting",cp_ae:1.8,cp_ug:4.2,strand:0.2,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:0.8,poles:61,ntp_yes:11,ntp_no:50,county:"warren"},
+            {fsa:"VA-WARR-01",fsa_num:1,fda:"VAWARR0102",ntp_pct:35.5,passings:185,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:2.4,cp_ug:6.1,strand:0.8,conduit:1.2,ae_fiber:0.0,ug_fiber:0.0,permit_ug:3.6,poles:89,ntp_yes:32,ntp_no:57,county:"warren"},
+            {fsa:"VA-WARR-01",fsa_num:1,fda:"VAWARR0103",ntp_pct:12.5,passings:95,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.5,cp_ug:3.8,strand:0.0,conduit:0.0,ae_fiber:0.0,ug_fiber:0.0,permit_ug:1.4,poles:48,ntp_yes:6,ntp_no:42,county:"warren"},
+            {fsa:"VA-WARR-01",fsa_num:1,fda:"VAWARR0104",ntp_pct:62.0,passings:168,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:2.8,cp_ug:5.2,strand:2.4,conduit:2.1,ae_fiber:1.8,ug_fiber:0.9,permit_ug:4.1,poles:105,ntp_yes:65,ntp_no:40,county:"warren"},
+            {fsa:"VA-WARR-02",fsa_num:2,fda:"VAWARR0201",ntp_pct:52.0,passings:175,rtc:"N",rtm:"N",rts:"N",cabinet:"Cabinet Set",cp_ae:3.2,cp_ug:7.4,strand:1.8,conduit:2.6,ae_fiber:0.8,ug_fiber:1.2,permit_ug:6.2,poles:98,ntp_yes:51,ntp_no:47,county:"warren"},
+            {fsa:"VA-WARR-02",fsa_num:2,fda:"VAWARR0202",ntp_pct:78.5,passings:128,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:2.6,cp_ug:4.8,strand:2.4,conduit:3.2,ae_fiber:2.0,ug_fiber:2.1,permit_ug:3.8,poles:135,ntp_yes:106,ntp_no:29,county:"warren"},
+            {fsa:"VA-WARR-02",fsa_num:2,fda:"VAWARR0203",ntp_pct:28.3,passings:212,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:4.1,cp_ug:8.6,strand:1.2,conduit:2.1,ae_fiber:0.4,ug_fiber:0.6,permit_ug:5.9,poles:127,ntp_yes:36,ntp_no:91,county:"warren"},
+            {fsa:"VA-WARR-02",fsa_num:2,fda:"VAWARR0204",ntp_pct:85.2,passings:156,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"",cp_ae:3.4,cp_ug:5.8,strand:3.0,conduit:4.1,ae_fiber:2.8,ug_fiber:3.2,permit_ug:5.1,poles:125,ntp_yes:107,ntp_no:18,county:"warren"},
+            {fsa:"VA-WARR-02",fsa_num:2,fda:"VAWARR0205",ntp_pct:45.8,passings:87,rtc:"N",rtm:"N",rts:"N",cabinet:"",cp_ae:1.9,cp_ug:3.2,strand:0.6,conduit:0.8,ae_fiber:0.2,ug_fiber:0.3,permit_ug:2.4,poles:83,ntp_yes:38,ntp_no:45,county:"warren"},
+            {fsa:"VA-WARR-03",fsa_num:3,fda:"VAWARR0301",ntp_pct:92.0,passings:189,rtc:"Y",rtm:"Y",rts:"Y",cabinet:"Cabinet Lit",cp_ae:4.2,cp_ug:6.8,strand:4.0,conduit:6.2,ae_fiber:3.8,ug_fiber:5.6,permit_ug:6.4,poles:177,ntp_yes:163,ntp_no:14,county:"warren"},
+            {fsa:"VA-WARR-03",fsa_num:3,fda:"VAWARR0302",ntp_pct:88.6,passings:145,rtc:"Y",rtm:"Y",rts:"N",cabinet:"",cp_ae:3.8,cp_ug:5.2,strand:3.6,conduit:4.8,ae_fiber:3.2,ug_fiber:4.1,permit_ug:4.8,poles:131,ntp_yes:116,ntp_no:15,county:"warren"},
+            {fsa:"VA-WARR-03",fsa_num:3,fda:"VAWARR0303",ntp_pct:71.4,passings:168,rtc:"Y",rtm:"N",rts:"N",cabinet:"",cp_ae:3.6,cp_ug:7.1,strand:3.2,conduit:5.8,ae_fiber:2.8,ug_fiber:4.2,permit_ug:6.8,poles:119,ntp_yes:85,ntp_no:34,county:"warren"}
+        ];
+
+        // UTIL_DATA with county field
+        const UTIL_DATA = [
+            {fsa:"VA-ROCK-01",fda:"VAROCK0101",owner:"SVEC",total:28,yes:3,no:25,pct:10.7,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0101",owner:"VERIZON",total:24,yes:4,no:20,pct:16.7,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0102",owner:"SVEC",total:72,yes:5,no:67,pct:6.9,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0102",owner:"VERIZON",total:12,yes:2,no:10,pct:16.7,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0103",owner:"SVEC",total:21,yes:0,no:21,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0104",owner:"SVEC",total:35,yes:2,no:33,pct:5.7,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0104",owner:"VERIZON",total:5,yes:0,no:5,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0105",owner:"DOM",total:50,yes:36,no:14,pct:72.0,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0106",owner:"SVEC",total:9,yes:0,no:9,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0107",owner:"DOM",total:58,yes:53,no:5,pct:91.4,county:"rockingham"},
+            {fsa:"VA-ROCK-01",fda:"VAROCK0107",owner:"VERIZON",total:1,yes:1,no:0,pct:100.0,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fda:"VAROCK0201",owner:"DOM",total:68,yes:34,no:34,pct:50.0,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fda:"VAROCK0201",owner:"SVEC",total:8,yes:2,no:6,pct:25.0,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fda:"VAROCK0201",owner:"VERIZON",total:4,yes:0,no:4,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fda:"VAROCK0202",owner:"SVEC",total:18,yes:0,no:18,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fda:"VAROCK0203",owner:"DOM",total:16,yes:10,no:6,pct:62.5,county:"rockingham"},
+            {fsa:"VA-ROCK-02",fda:"VAROCK0203",owner:"VERIZON",total:10,yes:0,no:10,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0301",owner:"DOM",total:65,yes:52,no:13,pct:80.0,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0301",owner:"VERIZON",total:13,yes:3,no:10,pct:23.1,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0302",owner:"DOM",total:42,yes:41,no:1,pct:97.6,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0302",owner:"VERIZON",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0303",owner:"DOM",total:100,yes:88,no:12,pct:88.0,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0303",owner:"VERIZON",total:48,yes:5,no:43,pct:10.4,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0304",owner:"SVEC",total:6,yes:0,no:6,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0305",owner:"DOM",total:23,yes:22,no:1,pct:95.7,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0305",owner:"VERIZON",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0306",owner:"DOM",total:12,yes:11,no:1,pct:91.7,county:"rockingham"},
+            {fsa:"VA-ROCK-03",fda:"VAROCK0306",owner:"VERIZON",total:5,yes:2,no:3,pct:40.0,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0401",owner:"DOM",total:126,yes:104,no:22,pct:82.5,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0402",owner:"DOM",total:16,yes:14,no:2,pct:87.5,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0402",owner:"SVEC",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0402",owner:"VERIZON",total:15,yes:2,no:13,pct:13.3,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0403",owner:"DOM",total:43,yes:38,no:5,pct:88.4,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0403",owner:"VERIZON",total:1,yes:0,no:1,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0404",owner:"SVEC",total:24,yes:0,no:24,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0405",owner:"DOM",total:18,yes:16,no:2,pct:88.9,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0405",owner:"VERIZON",total:13,yes:0,no:13,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0406",owner:"DOM",total:30,yes:29,no:1,pct:96.7,county:"rockingham"},
+            {fsa:"VA-ROCK-04",fda:"VAROCK0406",owner:"VERIZON",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fda:"VAROCK0501",owner:"DOM",total:34,yes:33,no:1,pct:97.1,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fda:"VAROCK0501",owner:"VERIZON",total:8,yes:0,no:8,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fda:"VAROCK0502",owner:"DOM",total:82,yes:82,no:0,pct:100.0,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fda:"VAROCK0502",owner:"VERIZON",total:4,yes:1,no:3,pct:25.0,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fda:"VAROCK0503",owner:"DOM",total:62,yes:60,no:2,pct:96.8,county:"rockingham"},
+            {fsa:"VA-ROCK-05",fda:"VAROCK0503",owner:"VERIZON",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fda:"VAROCK0601",owner:"SVEC",total:32,yes:0,no:32,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fda:"VAROCK0601",owner:"VERIZON",total:6,yes:0,no:6,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fda:"VAROCK0602",owner:"DOM",total:80,yes:75,no:5,pct:93.8,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fda:"VAROCK0602",owner:"SVEC",total:8,yes:2,no:6,pct:25.0,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fda:"VAROCK0602",owner:"VERIZON",total:6,yes:2,no:4,pct:33.3,county:"rockingham"},
+            {fsa:"VA-ROCK-06",fda:"VAROCK0603",owner:"DOM",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0701",owner:"DOM",total:14,yes:8,no:6,pct:57.1,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0701",owner:"SVEC",total:10,yes:2,no:8,pct:20.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0701",owner:"VERIZON",total:4,yes:0,no:4,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0702",owner:"DOM",total:58,yes:52,no:6,pct:89.7,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0702",owner:"SVEC",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0702",owner:"VERIZON",total:10,yes:2,no:8,pct:20.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0703",owner:"DOM",total:42,yes:42,no:0,pct:100.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0703",owner:"VERIZON",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0704",owner:"DOM",total:52,yes:48,no:4,pct:92.3,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0704",owner:"VERIZON",total:26,yes:3,no:23,pct:11.5,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0705",owner:"DOM",total:38,yes:33,no:5,pct:86.8,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0705",owner:"VERIZON",total:10,yes:0,no:10,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0706",owner:"DOM",total:19,yes:19,no:0,pct:100.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0706",owner:"SVEC",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0707",owner:"DOM",total:50,yes:45,no:5,pct:90.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0707",owner:"SVEC",total:14,yes:4,no:10,pct:28.6,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0707",owner:"VERIZON",total:81,yes:18,no:63,pct:22.2,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0708",owner:"DOM",total:28,yes:26,no:2,pct:92.9,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0708",owner:"SVEC",total:2,yes:0,no:2,pct:0.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0708",owner:"VERIZON",total:46,yes:16,no:30,pct:34.8,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0709",owner:"DOM",total:80,yes:76,no:4,pct:95.0,county:"rockingham"},
+            {fsa:"VA-ROCK-07",fda:"VAROCK0709",owner:"VERIZON",total:16,yes:2,no:14,pct:12.5,county:"rockingham"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0101",owner:"DOM",total:32,yes:9,no:23,pct:28.1,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0101",owner:"SVEC",total:15,yes:4,no:11,pct:26.7,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0102",owner:"DOM",total:68,yes:52,no:16,pct:76.5,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0102",owner:"SVEC",total:30,yes:12,no:18,pct:40.0,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0103",owner:"SVEC",total:49,yes:4,no:45,pct:8.2,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0104",owner:"DOM",total:52,yes:35,no:17,pct:67.3,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0104",owner:"VERIZON",total:33,yes:9,no:24,pct:27.3,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0105",owner:"DOM",total:62,yes:50,no:12,pct:80.6,county:"augusta"},
+            {fsa:"VA-AUGU-01",fda:"VAAUGU0106",owner:"SVEC",total:40,yes:14,no:26,pct:35.0,county:"augusta"},
+            {fsa:"VA-AUGU-02",fda:"VAAUGU0201",owner:"DOM",total:42,yes:25,no:17,pct:59.5,county:"augusta"},
+            {fsa:"VA-AUGU-02",fda:"VAAUGU0201",owner:"SVEC",total:29,yes:5,no:24,pct:17.2,county:"augusta"},
+            {fsa:"VA-AUGU-02",fda:"VAAUGU0202",owner:"DOM",total:92,yes:76,no:16,pct:82.6,county:"augusta"},
+            {fsa:"VA-AUGU-02",fda:"VAAUGU0202",owner:"VERIZON",total:30,yes:14,no:16,pct:46.7,county:"augusta"},
+            {fsa:"VA-AUGU-02",fda:"VAAUGU0203",owner:"SVEC",total:45,yes:7,no:38,pct:15.6,county:"augusta"},
+            {fsa:"VA-AUGU-02",fda:"VAAUGU0204",owner:"DOM",total:78,yes:57,no:21,pct:73.1,county:"augusta"},
+            {fsa:"VA-AUGU-02",fda:"VAAUGU0204",owner:"VERIZON",total:26,yes:7,no:19,pct:26.9,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0301",owner:"DOM",total:110,yes:102,no:8,pct:92.7,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0301",owner:"VERIZON",total:26,yes:18,no:8,pct:69.2,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0302",owner:"DOM",total:68,yes:56,no:12,pct:82.4,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0302",owner:"SVEC",total:30,yes:19,no:11,pct:63.3,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0303",owner:"DOM",total:89,yes:82,no:7,pct:92.1,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0304",owner:"DOM",total:125,yes:102,no:23,pct:81.6,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0304",owner:"SVEC",total:19,yes:0,no:19,pct:0.0,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0305",owner:"DOM",total:48,yes:35,no:13,pct:72.9,county:"augusta"},
+            {fsa:"VA-AUGU-03",fda:"VAAUGU0305",owner:"VERIZON",total:26,yes:6,no:20,pct:23.1,county:"augusta"},
+            {fsa:"VA-AUGU-04",fda:"VAAUGU0401",owner:"SVEC",total:57,yes:13,no:44,pct:22.8,county:"augusta"},
+            {fsa:"VA-AUGU-04",fda:"VAAUGU0402",owner:"DOM",total:38,yes:21,no:17,pct:55.3,county:"augusta"},
+            {fsa:"VA-AUGU-04",fda:"VAAUGU0402",owner:"VERIZON",total:27,yes:9,no:18,pct:33.3,county:"augusta"},
+            {fsa:"VA-AUGU-04",fda:"VAAUGU0403",owner:"SVEC",total:39,yes:5,no:34,pct:12.8,county:"augusta"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0101",owner:"DOM",total:38,yes:8,no:30,pct:21.1,county:"warren"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0101",owner:"SVEC",total:23,yes:3,no:20,pct:13.0,county:"warren"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0102",owner:"DOM",total:72,yes:26,no:46,pct:36.1,county:"warren"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0102",owner:"VERIZON",total:17,yes:6,no:11,pct:35.3,county:"warren"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0103",owner:"SVEC",total:35,yes:4,no:31,pct:11.4,county:"warren"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0103",owner:"VERIZON",total:13,yes:2,no:11,pct:15.4,county:"warren"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0104",owner:"DOM",total:65,yes:46,no:19,pct:70.8,county:"warren"},
+            {fsa:"VA-WARR-01",fda:"VAWARR0104",owner:"SVEC",total:40,yes:19,no:21,pct:47.5,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0201",owner:"DOM",total:82,yes:51,no:31,pct:62.2,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0201",owner:"VERIZON",total:16,yes:0,no:16,pct:0.0,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0202",owner:"DOM",total:108,yes:92,no:16,pct:85.2,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0202",owner:"SVEC",total:9,yes:7,no:2,pct:77.8,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0202",owner:"VERIZON",total:18,yes:7,no:11,pct:38.9,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0203",owner:"DOM",total:95,yes:27,no:68,pct:28.4,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0203",owner:"VERIZON",total:32,yes:9,no:23,pct:28.1,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0204",owner:"DOM",total:118,yes:104,no:14,pct:88.1,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0204",owner:"SVEC",total:7,yes:3,no:4,pct:42.9,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0205",owner:"DOM",total:53,yes:28,no:25,pct:52.8,county:"warren"},
+            {fsa:"VA-WARR-02",fda:"VAWARR0205",owner:"VERIZON",total:30,yes:10,no:20,pct:33.3,county:"warren"},
+            {fsa:"VA-WARR-03",fda:"VAWARR0301",owner:"DOM",total:156,yes:152,no:4,pct:97.4,county:"warren"},
+            {fsa:"VA-WARR-03",fda:"VAWARR0301",owner:"SVEC",total:21,yes:11,no:10,pct:52.4,county:"warren"},
+            {fsa:"VA-WARR-03",fda:"VAWARR0302",owner:"DOM",total:112,yes:103,no:9,pct:91.9,county:"warren"},
+            {fsa:"VA-WARR-03",fda:"VAWARR0302",owner:"VERIZON",total:19,yes:13,no:6,pct:68.4,county:"warren"},
+            {fsa:"VA-WARR-03",fda:"VAWARR0303",owner:"DOM",total:98,yes:75,no:23,pct:76.5,county:"warren"},
+            {fsa:"VA-WARR-03",fda:"VAWARR0303",owner:"SVEC",total:21,yes:10,no:11,pct:47.6,county:"warren"}
+        ];
+
+        function pctColor(pct) {
+            if (pct >= 80) return COLORS.teal;
+            if (pct >= 50) return COLORS.gold;
+            return COLORS.red;
+        }
+
+        function getFilteredData() {
+            if (currentFilter === 'all') {
+                return FDA_DATA;
+            }
+            return FDA_DATA.filter(d => d.county === currentFilter);
+        }
+
+        function getFilteredUtil() {
+            if (currentFilter === 'all') {
+                return UTIL_DATA;
+            }
+            return UTIL_DATA.filter(d => d.county === currentFilter);
+        }
+
+        function aggregateByCounty() {
+            const agg = {};
+            for (const county of Object.keys(COUNTIES)) {
+                const data = FDA_DATA.filter(d => d.county === county);
+                agg[county] = {
+                    poles: data.reduce((s, d) => s + d.poles, 0),
+                    fdas: data.length,
+                    fsas: new Set(data.map(d => d.fsa)).size,
+                    ntpYes: data.reduce((s, d) => s + d.ntp_yes, 0),
+                    ntpNo: data.reduce((s, d) => s + d.ntp_no, 0),
+                    rtcCount: data.filter(d => d.rtc === 'Y').length,
+                    rtmCount: data.filter(d => d.rtm === 'Y').length,
+                    rtsCount: data.filter(d => d.rts === 'Y').length,
+                    rtcPassings: data.filter(d => d.rtc === 'Y').reduce((s, d) => s + d.passings, 0),
+                    rtmPassings: data.filter(d => d.rtm === 'Y').reduce((s, d) => s + d.passings, 0),
+                    rtsPassings: data.filter(d => d.rts === 'Y').reduce((s, d) => s + d.passings, 0),
+                    cpAe: data.reduce((s, d) => s + d.cp_ae, 0),
+                    cpUg: data.reduce((s, d) => s + d.cp_ug, 0),
+                    strand: data.reduce((s, d) => s + d.strand, 0),
+                    conduit: data.reduce((s, d) => s + d.conduit, 0),
+                    aeFiber: data.reduce((s, d) => s + d.ae_fiber, 0),
+                    ugFiber: data.reduce((s, d) => s + d.ug_fiber, 0),
+                    permitUg: data.reduce((s, d) => s + d.permit_ug, 0),
+                    passings: data.reduce((s, d) => s + d.passings, 0),
+                };
+            }
+            return agg;
+        }
+
+        function aggregateByFsa(county) {
+            const agg = {};
+            const data = county ? FDA_DATA.filter(d => d.county === county) : FDA_DATA;
+            const grouped = {};
+            data.forEach(d => {
+                if (!grouped[d.fsa]) grouped[d.fsa] = [];
+                grouped[d.fsa].push(d);
+            });
+            for (const fsa of Object.keys(grouped)) {
+                const fsaData = grouped[fsa];
+                agg[fsa] = {
+                    poles: fsaData.reduce((s, d) => s + d.poles, 0),
+                    fdas: fsaData.length,
+                    ntpYes: fsaData.reduce((s, d) => s + d.ntp_yes, 0),
+                    ntpNo: fsaData.reduce((s, d) => s + d.ntp_no, 0),
+                    rtcCount: fsaData.filter(d => d.rtc === 'Y').length,
+                    rtmCount: fsaData.filter(d => d.rtm === 'Y').length,
+                    rtsCount: fsaData.filter(d => d.rts === 'Y').length,
+                    rtcPassings: fsaData.filter(d => d.rtc === 'Y').reduce((s, d) => s + d.passings, 0),
+                    rtmPassings: fsaData.filter(d => d.rtm === 'Y').reduce((s, d) => s + d.passings, 0),
+                    rtsPassings: fsaData.filter(d => d.rts === 'Y').reduce((s, d) => s + d.passings, 0),
+                    cpAe: fsaData.reduce((s, d) => s + d.cp_ae, 0),
+                    cpUg: fsaData.reduce((s, d) => s + d.cp_ug, 0),
+                    strand: fsaData.reduce((s, d) => s + d.strand, 0),
+                    conduit: fsaData.reduce((s, d) => s + d.conduit, 0),
+                    aeFiber: fsaData.reduce((s, d) => s + d.ae_fiber, 0),
+                    ugFiber: fsaData.reduce((s, d) => s + d.ug_fiber, 0),
+                    permitUg: fsaData.reduce((s, d) => s + d.permit_ug, 0),
+                    passings: fsaData.reduce((s, d) => s + d.passings, 0),
+                };
+            }
+            return agg;
+        }
+
+        function getOverallNtp(data) {
+            const total = data.reduce((s, d) => s + d.ntp_yes + d.ntp_no, 0);
+            const yes = data.reduce((s, d) => s + d.ntp_yes, 0);
+            return total > 0 ? (yes / total * 100) : 0;
+        }
+
+        function renderKPIs() {
+            const filteredData = getFilteredData();
+            const totalPoles = filteredData.reduce((s, d) => s + d.poles, 0);
+            const totalFdas = filteredData.length;
+            const overallNtp = getOverallNtp(filteredData);
+            const rtcPassings = filteredData.filter(d => d.rtc === 'Y').reduce((s, d) => s + d.passings, 0);
+            const rtmPassings = filteredData.filter(d => d.rtm === 'Y').reduce((s, d) => s + d.passings, 0);
+            const rtsPassings = filteredData.filter(d => d.rts === 'Y').reduce((s, d) => s + d.passings, 0);
+            const totalPassings = filteredData.reduce((s, d) => s + d.passings, 0);
+
+            const kpiGrid = document.getElementById('kpiGrid');
+            kpiGrid.innerHTML = `
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Poles</div>
+                    <div class="kpi-value">${totalPoles.toLocaleString()}</div>
+                    <div class="kpi-subtitle">${totalFdas} FDAs</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Overall NTP %</div>
+                    <div class="kpi-value" style="color: ${pctColor(overallNtp)}">${overallNtp.toFixed(1)}%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">RTC'd Passings</div>
+                    <div class="kpi-value">${rtcPassings.toLocaleString()}</div>
+                    <div class="kpi-subtitle">${filteredData.filter(d => d.rtc === 'Y').length} of ${totalFdas} FDAs</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">RTM'd Passings</div>
+                    <div class="kpi-value">${rtmPassings.toLocaleString()}</div>
+                    <div class="kpi-subtitle">${filteredData.filter(d => d.rtm === 'Y').length} of ${totalFdas} FDAs</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">RTS'd Passings</div>
+                    <div class="kpi-value">${rtsPassings.toLocaleString()}</div>
+                    <div class="kpi-subtitle">${filteredData.filter(d => d.rts === 'Y').length} of ${totalFdas} FDAs</div>
+                </div>
+            `;
+        }
+
+        function renderConstructionChart() {
+            const filteredData = getFilteredData();
+            let labels, datasets;
+
+            if (currentFilter === 'all') {
+                const countyCounts = aggregateByCounty();
+                labels = ['Rockingham', 'Augusta', 'Warren'];
+                datasets = [
+                    {
+                        label: 'Built',
+                        data: [
+                            countyCounts.rockingham.strand + countyCounts.rockingham.conduit,
+                            countyCounts.augusta.strand + countyCounts.augusta.conduit,
+                            countyCounts.warren.strand + countyCounts.warren.conduit
+                        ],
+                        backgroundColor: COLORS.blue
+                    },
+                    {
+                        label: 'Remaining',
+                        data: [
+                            countyCounts.rockingham.cpAe + countyCounts.rockingham.cpUg - (countyCounts.rockingham.strand + countyCounts.rockingham.conduit),
+                            countyCounts.augusta.cpAe + countyCounts.augusta.cpUg - (countyCounts.augusta.strand + countyCounts.augusta.conduit),
+                            countyCounts.warren.cpAe + countyCounts.warren.cpUg - (countyCounts.warren.strand + countyCounts.warren.conduit)
+                        ],
+                        backgroundColor: COLORS.lightBlue
+                    }
+                ];
+            } else {
+                const fsaAgg = aggregateByFsa(currentFilter);
+                labels = Object.keys(fsaAgg).sort();
+                datasets = [
+                    {
+                        label: 'Built',
+                        data: labels.map(fsa => fsaAgg[fsa].strand + fsaAgg[fsa].conduit),
+                        backgroundColor: COLORS.blue
+                    },
+                    {
+                        label: 'Remaining',
+                        data: labels.map(fsa => fsaAgg[fsa].cpAe + fsaAgg[fsa].cpUg - (fsaAgg[fsa].strand + fsaAgg[fsa].conduit)),
+                        backgroundColor: COLORS.lightBlue
+                    }
+                ];
+            }
+
+            if (constructionChart) constructionChart.destroy();
+            constructionChart = new Chart(document.getElementById('constructionChart'), {
+                type: 'bar',
+                data: { labels, datasets },
+                options: {
+                    indexAxis: 'x',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, grid: { color: '#f0f0f0' }, title: { display: true, text: 'Miles' } }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+                },
+                plugins: [targetLinePlugin]
+            });
+        }
+
+        function renderNtpChart() {
+            const filteredData = getFilteredData();
+            let labels, datasets;
+
+            if (currentFilter === 'all') {
+                const countyCounts = aggregateByCounty();
+                labels = ['Rockingham', 'Augusta', 'Warren'];
+                datasets = [
+                    {
+                        label: 'NTP Received',
+                        data: [countyCounts.rockingham.ntpYes, countyCounts.augusta.ntpYes, countyCounts.warren.ntpYes],
+                        backgroundColor: COLORS.teal
+                    },
+                    {
+                        label: 'NTP Not Received',
+                        data: [countyCounts.rockingham.ntpNo, countyCounts.augusta.ntpNo, countyCounts.warren.ntpNo],
+                        backgroundColor: COLORS.lightTeal
+                    }
+                ];
+            } else {
+                const fsaAgg = aggregateByFsa(currentFilter);
+                labels = Object.keys(fsaAgg).sort();
+                datasets = [
+                    {
+                        label: 'NTP Received',
+                        data: labels.map(fsa => fsaAgg[fsa].ntpYes),
+                        backgroundColor: COLORS.teal
+                    },
+                    {
+                        label: 'NTP Not Received',
+                        data: labels.map(fsa => fsaAgg[fsa].ntpNo),
+                        backgroundColor: COLORS.lightTeal
+                    }
+                ];
+            }
+
+            if (ntpChart) ntpChart.destroy();
+            ntpChart = new Chart(document.getElementById('ntpChart'), {
+                type: 'bar',
+                data: { labels, datasets },
+                options: {
+                    indexAxis: 'x',
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true }
+                    },
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function trackCell(actual, planned, cls) {
+            if (planned === 0) return '-';
+            const pct = Math.min(100, (actual / planned * 100));
+            return `<div class="track"><div class="track-bar"><div class="track-fill ${cls}" style="width:${pct.toFixed(0)}%"></div></div><div class="track-label">${actual.toFixed(1)} / ${planned.toFixed(1)} mi</div></div>`;
+        }
+
+        function permitCell(remaining, permitsNeeded) {
+            if (remaining <= 0) return '-';
+            let html = `<span style="font-weight:600">${remaining.toFixed(1)} mi</span> left`;
+            if (permitsNeeded > 0) {
+                html += `<br><span style="color:#e74c3c;font-size:0.8rem">${permitsNeeded.toFixed(1)} mi unpermitted</span>`;
+            }
+            return html;
+        }
+
+        function renderSummaryTable() {
+            const table = document.getElementById('summaryTable');
+            let html = `<thead><tr>
+                <th>County/FSA</th>
+                <th>FDAs</th>
+                <th>NTP %</th>
+                <th>Passings</th>
+                <th>RTC</th>
+                <th>RTM</th>
+                <th>RTS</th>
+                <th class="aerial-header">Aerial Infra</th>
+                <th class="aerial-header">Aerial Fiber</th>
+                <th class="underground-header">UG Infra</th>
+                <th class="underground-header">UG Fiber</th>
+                <th class="underground-header">Backlog</th>
+            </tr></thead><tbody>`;
+
+            if (currentFilter === 'all') {
+                const countyCounts = aggregateByCounty();
+                let totalPoles = 0, totalFdas = 0, totalNtpYes = 0, totalNtpNo = 0;
+                let totalRtc = 0, totalRtm = 0, totalRts = 0;
+
+                for (const county of ['rockingham', 'augusta', 'warren']) {
+                    const agg = countyCounts[county];
+                    const ntp = agg.ntpYes + agg.ntpNo > 0 ? (agg.ntpYes / (agg.ntpYes + agg.ntpNo) * 100).toFixed(1) : 0;
+                    const data = FDA_DATA.filter(d => d.county === county);
+                    const cpAe = data.reduce((s, d) => s + d.cp_ae, 0);
+                    const cpUg = data.reduce((s, d) => s + d.cp_ug, 0);
+                    const strand = data.reduce((s, d) => s + d.strand, 0);
+                    const conduit = data.reduce((s, d) => s + d.conduit, 0);
+                    const aeFiber = data.reduce((s, d) => s + d.ae_fiber, 0);
+                    const ugFiber = data.reduce((s, d) => s + d.ug_fiber, 0);
+                    const permitUg = data.reduce((s, d) => s + d.permit_ug, 0);
+
+                    html += `<tr class="summary-row" onclick="filterCounty('${county}')">
+                        <td>${COUNTIES[county].name}</td>
+                        <td>${agg.fdas}</td>
+                        <td>${ntp}%</td>
+                        <td>${data.reduce((s, d) => s + d.passings, 0)}</td>
+                        <td>${agg.rtcPassings.toLocaleString()}</td>
+                        <td>${agg.rtmPassings.toLocaleString()}</td>
+                        <td>${agg.rtsPassings.toLocaleString()}</td>
+                        <td>${trackCell(strand, cpAe, 'ae')}</td>
+                        <td>${trackCell(aeFiber, cpAe, 'fiber')}</td>
+                        <td>${trackCell(conduit, cpUg, 'ug')}</td>
+                        <td>${trackCell(ugFiber, cpUg, 'fiber')}</td>
+                        <td>${permitCell(cpUg - conduit, Math.max(0, cpUg - permitUg))}</td>
+                    </tr>`;
+
+                    totalPoles += agg.poles;
+                    totalFdas += agg.fdas;
+                    totalNtpYes += agg.ntpYes;
+                    totalNtpNo += agg.ntpNo;
+                    totalRtc += agg.rtcPassings;
+                    totalRtm += agg.rtmPassings;
+                    totalRts += agg.rtsPassings;
+                }
+
+                const totalNtp = totalNtpYes + totalNtpNo > 0 ? (totalNtpYes / (totalNtpYes + totalNtpNo) * 100).toFixed(1) : 0;
+                const allData = FDA_DATA;
+                const cpAe = allData.reduce((s, d) => s + d.cp_ae, 0);
+                const cpUg = allData.reduce((s, d) => s + d.cp_ug, 0);
+                const strand = allData.reduce((s, d) => s + d.strand, 0);
+                const conduit = allData.reduce((s, d) => s + d.conduit, 0);
+                const aeFiber = allData.reduce((s, d) => s + d.ae_fiber, 0);
+                const ugFiber = allData.reduce((s, d) => s + d.ug_fiber, 0);
+                const permitUg = allData.reduce((s, d) => s + d.permit_ug, 0);
+
+                html += `<tr class="total-row">
+                    <td>TOTAL</td>
+                    <td>${totalFdas}</td>
+                    <td>${totalNtp}%</td>
+                    <td>${allData.reduce((s, d) => s + d.passings, 0)}</td>
+                    <td>${totalRtc.toLocaleString()}</td>
+                    <td>${totalRtm.toLocaleString()}</td>
+                    <td>${totalRts.toLocaleString()}</td>
+                    <td>${trackCell(strand, cpAe, 'ae')}</td>
+                    <td>${trackCell(aeFiber, cpAe, 'fiber')}</td>
+                    <td>${trackCell(conduit, cpUg, 'ug')}</td>
+                    <td>${trackCell(ugFiber, cpUg, 'fiber')}</td>
+                    <td>${permitCell(cpUg - conduit, Math.max(0, cpUg - permitUg))}</td>
+                </tr>`;
+            } else {
+                const fsaAgg = aggregateByFsa(currentFilter);
+                let totalPoles = 0, totalFdas = 0, totalNtpYes = 0, totalNtpNo = 0;
+                let totalRtc = 0, totalRtm = 0, totalRts = 0;
+
+                for (const fsa of Object.keys(fsaAgg).sort()) {
+                    const agg = fsaAgg[fsa];
+                    const ntp = agg.ntpYes + agg.ntpNo > 0 ? (agg.ntpYes / (agg.ntpYes + agg.ntpNo) * 100).toFixed(1) : 0;
+                    const fsaNum = fsa.split('-').pop();
+                    const countyFile = COUNTIES[currentFilter].file;
+
+                    html += `<tr class="summary-row" onclick="window.open('${countyFile}?fsa=${fsaNum}','_blank')">
+                        <td>${fsa}</td>
+                        <td>${agg.fdas}</td>
+                        <td>${ntp}%</td>
+                        <td>${agg.passings.toLocaleString()}</td>
+                        <td>${agg.rtcPassings.toLocaleString()}</td>
+                        <td>${agg.rtmPassings.toLocaleString()}</td>
+                        <td>${agg.rtsPassings.toLocaleString()}</td>
+                        <td>${trackCell(agg.strand, agg.cpAe, 'ae')}</td>
+                        <td>${trackCell(agg.aeFiber, agg.cpAe, 'fiber')}</td>
+                        <td>${trackCell(agg.conduit, agg.cpUg, 'ug')}</td>
+                        <td>${trackCell(agg.ugFiber, agg.cpUg, 'fiber')}</td>
+                        <td>${permitCell(agg.cpUg - agg.conduit, Math.max(0, agg.cpUg - agg.permitUg))}</td>
+                    </tr>`;
+
+                    totalPoles += agg.poles;
+                    totalFdas += agg.fdas;
+                    totalNtpYes += agg.ntpYes;
+                    totalNtpNo += agg.ntpNo;
+                    totalRtc += agg.rtcPassings;
+                    totalRtm += agg.rtmPassings;
+                    totalRts += agg.rtsPassings;
+                }
+
+                const totalNtp = totalNtpYes + totalNtpNo > 0 ? (totalNtpYes / (totalNtpYes + totalNtpNo) * 100).toFixed(1) : 0;
+                const county = currentFilter;
+                const countyData = FDA_DATA.filter(d => d.county === county);
+                const cpAe = countyData.reduce((s, d) => s + d.cp_ae, 0);
+                const cpUg = countyData.reduce((s, d) => s + d.cp_ug, 0);
+                const strand = countyData.reduce((s, d) => s + d.strand, 0);
+                const conduit = countyData.reduce((s, d) => s + d.conduit, 0);
+                const aeFiber = countyData.reduce((s, d) => s + d.ae_fiber, 0);
+                const ugFiber = countyData.reduce((s, d) => s + d.ug_fiber, 0);
+                const permitUg = countyData.reduce((s, d) => s + d.permit_ug, 0);
+
+                html += `<tr class="total-row">
+                    <td>${COUNTIES[county].name} TOTAL</td>
+                    <td>${totalFdas}</td>
+                    <td>${totalNtp}%</td>
+                    <td>-</td>
+                    <td>${totalRtc.toLocaleString()}</td>
+                    <td>${totalRtm.toLocaleString()}</td>
+                    <td>${totalRts.toLocaleString()}</td>
+                    <td>${trackCell(strand, cpAe, 'ae')}</td>
+                    <td>${trackCell(aeFiber, cpAe, 'fiber')}</td>
+                    <td>${trackCell(conduit, cpUg, 'ug')}</td>
+                    <td>${trackCell(ugFiber, cpUg, 'fiber')}</td>
+                    <td>${permitCell(cpUg - conduit, Math.max(0, cpUg - permitUg))}</td>
+                </tr>`;
+            }
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+
+        function renderUtilityGrid() {
+            const filteredUtil = getFilteredUtil();
+            let cards = [];
+
+            if (currentFilter === 'all') {
+                for (const county of ['rockingham', 'augusta', 'warren']) {
+                    const countyData = filteredUtil.filter(d => d.county === county);
+                    const utilAgg = {};
+                    countyData.forEach(d => {
+                        if (!utilAgg[d.owner]) utilAgg[d.owner] = { yes: 0, total: 0 };
+                        utilAgg[d.owner].yes += d.yes;
+                        utilAgg[d.owner].total += d.total;
+                    });
+
+                    let html = `<div class="utility-card"><div class="utility-title">${COUNTIES[county].name} — Utility NTP</div>`;
+                    for (const owner of ['DOM', 'SVEC', 'VERIZON'].sort()) {
+                        if (utilAgg[owner]) {
+                            const pct = utilAgg[owner].total > 0 ? (utilAgg[owner].yes / utilAgg[owner].total * 100) : 0;
+                            html += `<div class="utility-bar">
+                                <div class="utility-name">${owner}</div>
+                                <div class="utility-progress">
+                                    <div class="utility-fill" style="width: ${pct}%; background-color: ${COLORS.teal};">${pct.toFixed(0)}%</div>
+                                </div>
+                                <div class="utility-percent">${utilAgg[owner].yes}/${utilAgg[owner].total}</div>
+                            </div>`;
+                        }
+                    }
+                    html += '</div>';
+                    cards.push(html);
+                }
+            } else {
+                const fsas = [...new Set(filteredUtil.map(d => d.fsa))].sort();
+                for (const fsa of fsas) {
+                    const fsaData = filteredUtil.filter(d => d.fsa === fsa);
+                    const utilAgg = {};
+                    fsaData.forEach(d => {
+                        if (!utilAgg[d.owner]) utilAgg[d.owner] = { yes: 0, total: 0 };
+                        utilAgg[d.owner].yes += d.yes;
+                        utilAgg[d.owner].total += d.total;
+                    });
+
+                    let html = `<div class="utility-card"><div class="utility-title">${fsa} — Utility NTP</div>`;
+                    for (const owner of ['DOM', 'SVEC', 'VERIZON'].sort()) {
+                        if (utilAgg[owner]) {
+                            const pct = utilAgg[owner].total > 0 ? (utilAgg[owner].yes / utilAgg[owner].total * 100) : 0;
+                            html += `<div class="utility-bar">
+                                <div class="utility-name">${owner}</div>
+                                <div class="utility-progress">
+                                    <div class="utility-fill" style="width: ${pct}%; background-color: ${COLORS.teal};">${pct.toFixed(0)}%</div>
+                                </div>
+                                <div class="utility-percent">${utilAgg[owner].yes}/${utilAgg[owner].total}</div>
+                            </div>`;
+                        }
+                    }
+                    html += '</div>';
+                    cards.push(html);
+                }
+            }
+
+            document.getElementById('utilityGrid').innerHTML = cards.join('');
+        }
+
+        function filterCounty(county) {
+            currentFilter = county;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            const targetBtn = document.querySelector(`.filter-btn[data-county="${county}"]`);
+            if (targetBtn) targetBtn.classList.add('active');
+            renderAll();
+        }
+
+        function renderAll() {
+            renderKPIs();
+            renderConstructionChart();
+            renderNtpChart();
+            renderSummaryTable();
+            renderUtilityGrid();
+            // Show/hide county dashboard link
+            const link = document.getElementById('countyLink');
+            if (currentFilter !== 'all' && COUNTIES[currentFilter]) {
+                link.href = COUNTIES[currentFilter].file;
+                link.textContent = 'View Full ' + COUNTIES[currentFilter].name + ' Dashboard \u2192';
+                link.style.display = 'inline';
+            } else {
+                link.style.display = 'none';
+            }
+        }
+
+        // Initial render
+        document.addEventListener('DOMContentLoaded', renderAll);
+    </script>
+</body>
+</html>
